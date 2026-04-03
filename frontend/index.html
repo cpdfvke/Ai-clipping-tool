@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Clipping Tool · Phase 2</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 2rem; max-width: 860px; }
+      .card { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+      input, button { padding: 0.6rem; margin-top: 0.5rem; width: 100%; }
+      button { cursor: pointer; }
+      pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>AI Clipping Tool – Phase 2</h1>
+    <p>
+      Projekt anlegen, Video registrieren, Job starten und danach Preprocessing ausführen
+      (Download/Metadaten/Audio/Segmente/Transkript-Basis).
+    </p>
+
+    <div class="card">
+      <h2>1) Projekt erstellen</h2>
+      <input id="projectName" placeholder="Projektname" />
+      <button onclick="createProject()">Projekt erstellen</button>
+    </div>
+
+    <div class="card">
+      <h2>2) Upload</h2>
+      <input id="projectIdUpload" placeholder="Projekt-ID" />
+      <input id="videoFile" type="file" />
+      <button onclick="uploadVideo()">Video hochladen</button>
+    </div>
+
+    <div class="card">
+      <h2>3) YouTube-Link</h2>
+      <input id="projectIdYoutube" placeholder="Projekt-ID" />
+      <input id="youtubeUrl" placeholder="https://www.youtube.com/watch?v=..." />
+      <button onclick="addYoutube()">YouTube-Video registrieren</button>
+    </div>
+
+    <div class="card">
+      <h2>4) Verarbeitungsjob starten</h2>
+      <input id="projectIdJob" placeholder="Projekt-ID" />
+      <input id="videoIdJob" placeholder="Video-ID" />
+      <button onclick="startJob()">Job starten</button>
+    </div>
+
+    <div class="card">
+      <h2>5) Phase-2-Preprocessing ausführen</h2>
+      <input id="jobIdPreprocess" placeholder="Job-ID" />
+      <button onclick="runPreprocessing()">Preprocessing ausführen</button>
+    </div>
+
+    <h3>Antwort</h3>
+    <pre id="result">Noch keine Aktion.</pre>
+
+    <script>
+      const result = document.getElementById('result');
+      const print = (data) => result.textContent = JSON.stringify(data, null, 2);
+
+      async function createProject() {
+        const name = document.getElementById('projectName').value;
+        const res = await fetch('/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        print(await res.json());
+      }
+
+      async function uploadVideo() {
+        const projectId = document.getElementById('projectIdUpload').value;
+        const file = document.getElementById('videoFile').files[0];
+        const form = new FormData();
+        form.append('file', file);
+
+        const res = await fetch(`/api/videos/upload?project_id=${projectId}`, {
+          method: 'POST',
+          body: form,
+        });
+        print(await res.json());
+      }
+
+      async function addYoutube() {
+        const project_id = document.getElementById('projectIdYoutube').value;
+        const youtube_url = document.getElementById('youtubeUrl').value;
+        const res = await fetch('/api/videos/youtube', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ project_id, youtube_url })
+        });
+        print(await res.json());
+      }
+
+      async function startJob() {
+        const project_id = document.getElementById('projectIdJob').value;
+        const video_id = document.getElementById('videoIdJob').value;
+        const res = await fetch('/api/jobs/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ project_id, video_id })
+        });
+        print(await res.json());
+      }
+
+      async function runPreprocessing() {
+        const jobId = document.getElementById('jobIdPreprocess').value;
+        const res = await fetch(`/api/jobs/${jobId}/run-preprocessing`, {
+          method: 'POST',
+        });
+        print(await res.json());
+      }
+    </script>
+  </body>
+</html>
